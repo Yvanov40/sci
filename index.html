@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projection SCI IR IS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Lora:wght@500;600&display=swap">
+<style>
+/* VOICE  travail : outil de conseil patrimonial, sobre et dense, niveau desk graphique d'un quotidien financier
+   IDEA   la liasse de projection du conseiller : un bandeau bleu de cabinet, des chiffres alignés, l'or pour ce qui compte
+   PICTURE la courbe du cash cumulé des trois scénarios sur 25 ans, avec le curseur de l'année de vente ; puis la courbe de sensibilité du TRI au taux du CCA
+   COLOUR  bleu cabinet #0C2D39 en bandeau, blanc, or #A57D2F en accent ; couleurs et police modifiables dans les réglages
+   TYPE    Inter (modifiable) ; chiffres tabulaires
+   LAYOUT  trois mises en page au choix : panneau à gauche, panneau en haut, résultats d'abord ; sur téléphone : titre, graphique, réglages */
+:root{color-scheme:light dark;--gold:#A57D2F;--blue:#0C2D39;--font:Inter;
+--bg:light-dark(#ffffff,#08161c);--ink:light-dark(#0c1b21,#e8eef0);--mute:light-dark(#5b6b71,#9fb0b6);--line:light-dark(#dfe5e7,#1f3640);--panel:light-dark(#f6f7f6,#0e222b);--field:light-dark(#ffffff,#0a1b22);
+--s1:var(--blue);--s2:var(--gold);--s3:light-dark(#7d8f96,#9db3bb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font),system-ui,sans-serif;overflow-x:clip}
+:root{--s1:light-dark(var(--blue),color-mix(in srgb,var(--blue) 30%,#ffffff))}
+button,input{font:inherit;color:inherit}
+.top{background:var(--blue);color:#fff;padding:18px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(24px,3.2vw,34px);line-height:1.08;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+.top p{margin:4px 0 0;color:#cfdde2;font-size:14px;max-width:70ch}
+.topbtns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--gold)}
+.btn:focus-visible,.seg button:focus-visible,.num input:focus-visible,.tg:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.top .btn{background:transparent;color:#fff;border-color:#ffffff55}
+.top .btn.gold{background:var(--gold);border-color:var(--gold)}
+.wrap{display:grid;gap:20px;padding:20px max(4vw,16px) 32px;max-width:1440px;margin:0 auto}
+.l-side .wrap{grid-template-columns:minmax(280px,340px) minmax(0,1fr);align-items:start}
+.l-side .ctrl{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.l-top .ctrl .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.l-results .wrap{display:flex;flex-direction:column}.l-results .ctrl{order:2}
+.l-results .ctrl .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+@media(max-width:900px){.l-side .wrap{grid-template-columns:minmax(0,1fr)}.l-side .ctrl{position:static;max-height:none;order:2}}
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+details.grp{border-bottom:1px solid var(--line);padding:6px 0}
+details.grp:last-child{border-bottom:0}
+details.grp summary{cursor:pointer;font-weight:700;padding:6px 0;list-style:none;display:flex;justify-content:space-between}
+details.grp summary::after{content:"+";color:var(--gold);font-weight:700}
+details.grp[open] summary::after{content:"–"}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}
+.f label{font-size:13.5px;color:var(--ink)}
+.num{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--field);height:36px;overflow:hidden}
+.num button{width:30px;height:100%;border:0;background:transparent;cursor:pointer;color:var(--gold);font-weight:700;font-size:16px}
+.num button:hover{background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.num input{width:86px;border:0;background:transparent;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;padding:0 2px;outline:0}
+.num span{padding:0 8px 0 2px;color:var(--mute);font-size:13px;white-space:nowrap}
+.tg{width:44px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--line);position:relative;cursor:pointer;padding:0}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tg[aria-pressed=true]{background:var(--gold);border-color:var(--gold)}.tg[aria-pressed=true]::after{left:20px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--field);flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:7px 12px;min-height:36px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--gold)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 1px var(--blue);margin-top:-8px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blue);border:3px solid #fff}
+.res{display:grid;gap:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.card h2{margin:0 0 4px;font-size:20px;line-height:1.2;letter-spacing:-.01em}
+.card .sub{margin:0 0 12px;color:var(--mute);font-size:13.5px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.exit{display:flex;align-items:center;gap:12px;flex:1 1 280px}
+.exit b{font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi{border-top:4px solid var(--c);padding:10px 2px 0}
+.kpi h3{margin:0;font-size:14px;font-weight:700}
+.kpi .big{font-size:clamp(22px,2.6vw,30px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+.kpi dl{display:grid;grid-template-columns:auto auto;gap:2px 10px;margin:6px 0 0;font-size:13.5px}
+.kpi dt{color:var(--mute)}.kpi dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.kpi.best .big::after{content:" ●";color:var(--gold);font-size:.6em;vertical-align:middle}
+@media(max-width:640px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:8px}
+.leg i{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+.leg i.d{background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 8px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--mute);font-weight:600;font-size:12.5px}
+tr.hl td{background:color-mix(in srgb,var(--gold) 14%,transparent);font-weight:700}
+.rng{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--field)}
+.chip button{border:0;background:transparent;padding:6px 10px;cursor:pointer;font-size:13px;min-height:32px}
+.chip button.x{color:var(--mute);padding:6px 9px;border-left:1px solid var(--line)}
+.chip.on{border-color:var(--gold)}.chip.on button:first-child{color:var(--gold);font-weight:700}
+.txt{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 10px;font-size:15px;width:100%}
+.note{font-size:14px;color:var(--ink)}.note li{margin:4px 0}.note p{margin:6px 0}
+.small{font-size:12.5px;color:var(--mute)}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;padding:5vh 16px;z-index:9;overflow:auto}
+.modal.open{display:flex}
+.sheet{background:var(--bg);border-radius:14px;max-width:560px;width:100%;padding:20px;border:1px solid var(--line)}
+.sheet h2{margin:0 0 12px;font-size:20px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw button{width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.sw input{width:96px}
+.srow{display:grid;gap:6px;margin:14px 0}
+.srow>span{font-weight:700;font-size:14px}
+.lay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lay button{border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px;cursor:pointer;font-size:12.5px;display:grid;gap:6px;justify-items:center}
+.lay button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.lay svg{width:64px;height:40px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:12.5px}th,td{padding:5px 4px}}
+</style>
+</head>
+<body class="l-side">
+<header class="top">
+  <div>
+    <h1 id="finding">Projection SCI : IR classique, IS ou répartition inégale</h1>
+    <p id="findsub">Cash cumulé net d'impôts et TRI par associé, recalculés à chaque modification.</p>
+  </div>
+  <div class="topbtns">
+    <button class="btn" id="bReset" type="button">Réinitialiser</button>
+    <button class="btn gold" id="bSet" type="button">Réglages</button>
+  </div>
+</header>
+<div class="wrap">
+  <aside class="ctrl" aria-label="Hypothèses">
+    <div class="srow" style="margin-top:0">
+      <span>Mes variantes</span>
+      <div style="display:flex;gap:8px"><input class="txt" id="vName" placeholder="Nom de la variante" maxlength="40"><button class="btn" id="vSave" type="button">Enregistrer</button></div>
+      <div class="chips" id="vList"></div>
+    </div>
+    <div class="groups" id="groups"></div>
+  </aside>
+  <main class="res">
+    <section class="card">
+      <div class="bar">
+        <div><h2>Cash cumulé net d'impôts</h2><p class="sub" style="margin:0">Vente puis liquidation en fin d'année, PM et PP additionnées</p></div>
+        <div class="seg" id="remontee"><button type="button" data-v="1" aria-pressed="true">Avec remontée (PFU)</button><button type="button" data-v="0" aria-pressed="false">Trésorerie conservée à l'IS</button></div>
+      </div>
+      <div class="exit"><label for="exitYear" style="white-space:nowrap">Vente en</label><input type="range" id="exitYear" min="1" max="25" step="1" value="20"><b id="exitLab">2046</b></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="fig" id="figCash" style="margin-top:14px"><svg id="svgCash" role="img" aria-label="Cash cumulé par année de vente"></svg></div>
+      <div class="leg" id="legCash"></div>
+    </section>
+    <section class="card">
+      <h2 id="sensTitle">Sensibilité du TRI au taux du CCA</h2>
+      <p class="sub" id="sensSub"></p>
+      <div class="bar">
+        <div class="seg" id="metric"><button type="button" data-v="pm" aria-pressed="true">TRI PM</button><button type="button" data-v="pp" aria-pressed="false">TRI PP</button><button type="button" data-v="fam" aria-pressed="false">TRI famille</button><button type="button" data-v="cash" aria-pressed="false">Cash familial</button></div>
+        <div class="rng"><span>Taux de</span><div class="num" id="rFrom"></div><span>à</span><div class="num" id="rTo"></div><span>pas</span><div class="num" id="rStep"></div></div>
+      </div>
+      <div class="fig" id="figSens"><svg id="svgSens" role="img" aria-label="TRI selon le taux du CCA"></svg></div>
+      <div class="leg" id="legSens"></div>
+      <div class="scroll" style="margin-top:12px"><table id="tSens"></table></div>
+    </section>
+    <section class="card">
+      <h2>TRI par associé selon l'année de vente</h2>
+      <p class="sub">PM : flux dans la holding, avant remontée. PP : CCA historique (187 645 €) en mise de fonds. Famille : PM + PP.</p>
+      <div class="scroll"><table id="tTri"></table></div>
+    </section>
+    <section class="card note">
+      <details>
+        <summary style="cursor:pointer;font-weight:700;font-size:17px">Hypothèses du modèle et points de doctrine</summary>
+        <p><b>Modèle.</b> Même calcul que l'Excel « Projection immobilière v11 » (contrôlé : écart nul sur le cash et les TRI). Année 1 = 2027, bilan d'ouverture au 31/12/2026. Prêt 2017 : 311 000 € à 1,35 %, capital restant 154 415 €, payé jusqu'en 2032. Terrain au coût historique 311 000 €. Pas de loyer pendant le différé. Honos et taxes incorporés aux constructions, amortis sur 25 ans. Taux de référence 39-1-3° retenu par défaut : 4,45 %. La trésorerie rembourse d'abord le CCA de la PM, aucun dividende tant que les réserves sont négatives.</p>
+        <ul>
+          <li><b>Intérêts capitalisés.</b> PM et SCI IS : déductibles quand ils courent. PP : déductibles l'année de leur remboursement, au prorata B / (A + B) (fiche « Déductibilité intérêts capitalisés »). Intérêts 2018 (année blanche) non déductibles.</li>
+          <li><b>Intérêts du CCA PM.</b> Déductibles pour la PP s'ils ont financé la construction (art. 31), et pour la PM ou la SCI IS dans la limite du taux de référence fiscal (art. 39-1-3°), capital entièrement libéré. Au-delà, réintégration.</li>
+          <li><b>Répartition inégale.</b> Admise hors clause léonine (C. civ. 1844-1), opposable si elle figure dans les statuts avant la clôture (CE 6 oct. 2010 n°307969). Risque L64 / L64 A si le motif est principalement fiscal ; un écart fort entre la part du courant et celle de l'exceptionnel de la PM est un transfert de valeur contestable (acte anormal de gestion).</li>
+          <li><b>Option IS.</b> Art. 221 bis : pas d'imposition immédiate des plus-values latentes si les écritures ne changent pas ; la plus-value depuis 2017 sera taxée à l'IS sans abattement. Option révocable jusqu'au 5e exercice.</li>
+          <li><b>Mère-fille.</b> Il faut 5 % du capital au moins ; en dessous, dividendes et boni imposés en totalité chez la PM.</li>
+          <li><b>Sans remontée.</b> Le PFU n'est pas supprimé mais différé jusqu'à la distribution ; la trésorerie conservée n'est pas réinvestie dans le modèle.</li>
+          <li><b>Comptabilité.</b> Avec un associé à l'IS, la SCI doit tenir une comptabilité d'engagement depuis l'origine.</li>
+        </ul>
+        <p class="small">Sources : fiches techniques du projet (Revenus fonciers, Société civile, PVI, Holding, Déductibilité des intérêts capitalisés). Outil d'aide à la décision, à faire valider avant toute mise en œuvre.</p>
+      </details>
+    </section>
+  </main>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="setT">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="setT">Réglages</h2><button class="btn" id="bClose" type="button">Fermer</button></div>
+    <div class="srow"><span>Couleur d'accent</span><div class="sw" id="swGold"></div></div>
+    <div class="srow"><span>Couleur principale</span><div class="sw" id="swBlue"></div></div>
+    <div class="srow"><span>Police</span><div class="seg" id="fontSeg"></div></div>
+    <div class="srow"><span>Mise en page</span><div class="lay" id="laySeg"></div></div>
+    <div class="srow"><span>Densité</span><div class="seg" id="densSeg"><button type="button" data-v="n" aria-pressed="true">Normale</button><button type="button" data-v="c" aria-pressed="false">Compacte</button></div></div>
+    <button class="btn" id="bSetReset" type="button">Couleurs et police par défaut</button>
+  </div>
+</div>
+<script>// Modèle de projection SCI IR / IS — port de l'Excel v11
+function irr(flows, guess) {
+  const npv = r => flows.reduce((s, f, i) => s + f / Math.pow(1 + r, i), 0);
+  const dnpv = r => flows.reduce((s, f, i) => s - i * f / Math.pow(1 + r, i + 1), 0);
+  let r = guess ?? 0.05;
+  for (let k = 0; k < 100; k++) {
+    const v = npv(r), d = dnpv(r);
+    if (!isFinite(v) || !isFinite(d) || d === 0) break;
+    const nr = r - v / d;
+    if (Math.abs(nr - r) < 1e-10) { return nr > -0.9999 ? nr : null; }
+    r = nr; if (r <= -0.9999) r = -0.99;
+  }
+  // bisection fallback
+  let lo = -0.99, hi = 1.0, flo = npv(lo), fhi = npv(hi);
+  if (!isFinite(flo) || !isFinite(fhi) || flo * fhi > 0) return null;
+  for (let k = 0; k < 200; k++) {
+    const m = (lo + hi) / 2, fm = npv(m);
+    if (flo * fm <= 0) { hi = m; fhi = fm; } else { lo = m; flo = fm; }
+  }
+  return (lo + hi) / 2;
+}
+const DEFAULTS = {
+  loyer: 87436, charges: 12000, debutLoyers: 3, indexation: 0,
+  tmi: 0.30, ps: 0.172, pfu: 0.314, prixVente: 1800000, partTerrain: 0.36,
+  vrd: 120000, travaux: 999500, moe: 60000, honos: 50120, dureeAmort: 25,
+  pret2: 480000, tauxPret2: 0.04, differe: 2, dureeAmortPret2: 20,
+  cca: 700000, tauxCCA: 0.04, capCCA: 6, tauxRef: 0.0445,
+  isNormal: 0.25, isReduit: 0.15, plafondReduit: 42500, isPM: 0.25,
+  deducCapPP: 1, deducCCAPP: 1, quotePartMF: 0.05,
+  // existant
+  p1Capital: 319453.76, p1Taux: 0.0135, p1Mois: 156, p1MoisPayes: 84, p1Solde: 154414.54,
+  ccaPP0: 187645.08, intPayes0: 22605.86, intCap2018: 8453.76, prixTerrain: 290000, fraisTerrain: 21000,
+  capital: 1000, anneeTerrain: 2017, anneeOuverture: 2026, anneeTravaux: 2026,
+  // clés
+  cl: { g: 0.01, h: 0.01, i: 0.01 },
+  ineg: { g: 0.70, h: 0.40, i: 0.30 },
+};
+function loans(p, N) {
+  const I1 = Array(N + 1).fill(0), K1 = Array(N + 1).fill(0), I2 = Array(N + 1).fill(0), K2 = Array(N + 1).fill(0), Q = Array(N + 1).fill(0);
+  // P1 : échéancier mensuel, années à partir de la période p1MoisPayes+1
+  const r1 = p.p1Taux / 12, n1 = p.p1Mois;
+  const pmt1 = p.p1Capital * r1 / (1 - Math.pow(1 + r1, -n1));
+  let b = p.p1Capital;
+  for (let m = 1; m <= n1; m++) {
+    const it = b * r1, k = pmt1 - it; b -= k;
+    if (m > p.p1MoisPayes) { const t = Math.ceil((m - p.p1MoisPayes) / 12); if (t <= N) { I1[t] += it; K1[t] += k; } }
+  }
+  // P2 : différé total avec capitalisation annuelle puis amortissement mensuel
+  let b2 = p.pret2, capTot = 0;
+  for (let t = 1; t <= Math.min(p.differe, N); t++) { const c = b2 * p.tauxPret2; Q[t] = c; b2 += c; capTot += c; }
+  const r2 = p.tauxPret2 / 12, n2 = p.dureeAmortPret2 * 12, L2 = b2;
+  const pmt2 = L2 * r2 / (1 - Math.pow(1 + r2, -n2));
+  let bb = L2;
+  for (let m = 1; m <= n2; m++) {
+    const it = bb * r2, k = pmt2 - it; bb -= k;
+    const t = p.differe + Math.ceil(m / 12); if (t <= N) { I2[t] += it; K2[t] += k; }
+  }
+  return { I1, K1, I2, K2, Q, capRatio: capTot / L2 };
+}
+function isTax(base, p) { if (base <= 0) return 0; return base <= p.plafondReduit ? base * p.isReduit : p.plafondReduit * p.isReduit + (base - p.plafondReduit) * p.isNormal; }
+function surtaxe(x) {
+  if (x <= 50000) return 0; if (x <= 60000) return 0.02 * x - (60000 - x) / 20; if (x <= 100000) return 0.02 * x;
+  if (x <= 110000) return 0.03 * x - (110000 - x) / 10; if (x <= 150000) return 0.03 * x;
+  if (x <= 160000) return 0.04 * x - (160000 - x) * 15 / 100; if (x <= 200000) return 0.04 * x;
+  if (x <= 210000) return 0.05 * x - (210000 - x) * 20 / 100; if (x <= 250000) return 0.05 * x;
+  if (x <= 260000) return 0.06 * x - (260000 - x) * 25 / 100; return 0.06 * x;
+}
+function scenarioIR(p, L, k, N) {
+  const g3 = k.g, g4 = 1 - k.g, h3 = k.h, h4 = 1 - k.h, i3 = k.i, i4 = 1 - k.i;
+  const C = p.vrd + p.travaux + p.moe + p.honos, H9 = C, H16 = p.pret2 + p.cca + p.honos;
+  const factor = Math.min(1, p.tauxRef / p.tauxCCA || 1);
+  const amortAn = C / p.dureeAmort;
+  const terrain = p.prixTerrain + p.fraisTerrain;
+  const defInit = Math.round(p.intPayes0 * (1 - p.cl.i));
+  const R = {}; const rows = ['r11','r12','r13','r14','r15','r16','r17','r19','r20','r21','r22','r23','r24','r25','r26','r32','r33','r36','r37','r38','r39','r40','r47','r51','r56','r57','r58','r61','r62','r63','r64','r69','r70','r71','r72','r76','r77','r78','r80','r81','r82','r84','r120','r123','r124','r125','r129','norem'];
+  rows.forEach(r => R[r] = Array(N + 1).fill(0));
+  R.r20[0] = -(p.intPayes0 + p.intCap2018); R.r24[0] = p.ccaPP0; R.r25[0] = p.p1Solde; R.r26[0] = 0; R.r40[0] = p.capital; R.r129[0] = defInit; R.r125[0] = 0; R.r32[0] = 0; R.r63[0] = 0;
+  let s64 = 0, s78 = 0;
+  for (let t = 1; t <= N; t++) {
+    const on = t >= p.debutLoyers;
+    R.r11[t] = on ? p.loyer * Math.pow(1 + p.indexation, t - p.debutLoyers) : 0;
+    R.r12[t] = on ? -p.charges * Math.pow(1 + p.indexation, t - p.debutLoyers) : 0;
+    R.r13[t] = -(L.I1[t] + L.I2[t]); R.r14[t] = -L.Q[t];
+    R.r56[t] = t === 1 ? p.cca : R.r63[t - 1];
+    R.r57[t] = t <= p.capCCA ? R.r56[t] * p.tauxCCA : 0; R.r58[t] = t > p.capCCA ? R.r56[t] * p.tauxCCA : 0;
+    R.r15[t] = -R.r58[t]; R.r16[t] = -R.r57[t];
+    R.r17[t] = (on && t - p.debutLoyers + 1 <= p.dureeAmort) ? -amortAn : 0;
+    R.r19[t] = R.r11[t] + R.r12[t] + R.r13[t] + R.r14[t] + R.r15[t] + R.r16[t] + R.r17[t];
+    R.r24[t] = R.r24[t - 1] + (t === 1 ? p.honos : 0);
+    R.r25[t] = R.r25[t - 1] - L.K1[t];
+    R.r26[t] = R.r26[t - 1] + (t === 1 ? p.pret2 : 0) - R.r14[t] - L.K2[t];
+    R.r32[t] = R.r32[t - 1] + (t === 1 ? H9 : 0) + R.r17[t];
+    R.r33[t] = -(L.K1[t] + L.K2[t]);
+    R.r36[t] = R.r11[t] + R.r12[t] + R.r13[t] + R.r15[t] + R.r33[t] + (t === 1 ? H16 - H9 : 0);
+    R.r37[t] = R.r40[t - 1] + R.r36[t];
+    R.r38[t] = R.r37[t] < 0 ? -R.r37[t] : -Math.min(R.r37[t], R.r56[t] + R.r57[t]);
+    R.r39[t] = Math.max(0, Math.min(R.r20[t - 1] + R.r19[t], R.r37[t] + R.r38[t]));
+    R.r40[t] = R.r37[t] + R.r38[t] - R.r39[t];
+    R.r20[t] = R.r20[t - 1] + R.r19[t] - R.r39[t];
+    R.r62[t] = -R.r38[t]; R.r63[t] = R.r56[t] + R.r57[t] - R.r62[t]; R.r23[t] = R.r63[t];
+    R.r123[t] = -p.deducCapPP * L.K2[t] * L.capRatio;
+    R.r124[t] = -Math.max(0, Math.min(R.r62[t], R.r125[t - 1] + R.r57[t]));
+    R.r125[t] = R.r125[t - 1] + R.r57[t] + R.r124[t];
+    R.r21[t] = (R.r11[t] + R.r12[t] + R.r13[t] + R.r123[t] + p.deducCCAPP * factor * (R.r15[t] + R.r124[t])) * g4;
+    R.r22[t] = (R.r19[t] - (R.r15[t] + R.r16[t]) * (1 - factor)) * g3;
+    R.r61[t] = -(R.r57[t] + R.r58[t] + R.r22[t]) * p.isPM;
+    R.r64[t] = R.r58[t] + R.r61[t] + R.r62[t] + R.r39[t] * g3; s64 += R.r64[t];
+    const prix = p.prixVente;
+    R.r47[t] = prix - (terrain + R.r32[t]);
+    const r49 = R.r25[t] + R.r26[t], r50 = R.r23[t] + R.r24[t];
+    R.r51[t] = prix + R.r40[t] - r49 - r50;
+    R.r69[t] = p.capital * i3 + R.r20[t] * g3 + R.r47[t] * h3;
+    R.r70[t] = R.r47[t] * h3 * p.isPM;
+    R.r71[t] = s64 + R.r69[t] - R.r70[t] + R.r23[t];
+    const gain = R.r71[t] - p.cca; R.r72[t] = gain > 0 ? gain * (1 - p.pfu) : gain;
+    R.r76[t] = R.r39[t] * g4;
+    // déficits fonciers
+    const d0 = R.r129[t - 1], res = R.r21[t], imp = Math.min(d0, Math.max(0, res));
+    R.r129[t] = d0 - imp + Math.max(0, -res);
+    R.r77[t] = (Math.max(0, res) - imp) * (p.tmi + p.ps);
+    R.r78[t] = R.r76[t] - R.r77[t] - (t === 1 ? p.honos : 0); s78 += R.r78[t];
+    R.r80[t] = p.capital * i4 + R.r20[t] * g4 + R.r47[t] * h4 + R.r24[t];
+    // PV particuliers
+    const dT = (p.anneeOuverture - p.anneeTerrain) + t, dC = (p.anneeOuverture - p.anneeTravaux) + t;
+    const abIR = d => d < 6 ? 0 : d < 22 ? (d - 5) * 0.06 : 1;
+    const abPS = d => d < 6 ? 0 : d < 22 ? (d - 5) * 0.0165 : d < 30 ? 0.28 + (d - 22) * 0.09 : 1;
+    const pvT = Math.max(0, prix * p.partTerrain * h4 - (p.prixTerrain + Math.max(0.075 * p.prixTerrain, p.fraisTerrain) + (dT > 5 ? 0.15 * p.prixTerrain : 0)) * h4);
+    const pvC = Math.max(0, prix * (1 - p.partTerrain) * h4 - H9 * (1 + (dC > 5 ? 0.15 : 0)) * h4);
+    const net = pvT * (1 - abIR(dT)) + pvC * (1 - abIR(dC));
+    R.r120[t] = net * 0.19 + (pvT * (1 - abPS(dT)) + pvC * (1 - abPS(dC))) * p.ps + surtaxe(net);
+    R.r81[t] = -R.r120[t];
+    R.r82[t] = s78 + R.r80[t] + R.r81[t];
+    R.r84[t] = R.r72[t] + R.r82[t];
+    R.norem[t] = gain + R.r82[t];
+  }
+  const tri = (t0, ann, term, n) => { const f = [t0]; for (let t = 1; t <= n; t++) f.push(ann[t] + (t === n ? term[t] : 0)); return irr(f, 0.05); };
+  const pmTerm = R.r69.map((v, t) => v - R.r70[t] + R.r23[t]);
+  const ppTerm = R.r80.map((v, t) => v + R.r81[t]);
+  const pfuPM = R.r71.map(v => Math.max(0, v - p.cca) * p.pfu);
+  const famAnn = R.r64.map((v, t) => v + R.r78[t]);
+  const out = { R, cash: R.r84, cashNorem: R.norem, triPM: [], triPP: [], triPPnorem: [], triFam: [], triFamNorem: [] };
+  for (let n = 1; n <= N; n++) {
+    out.triPM[n] = tri(-p.cca, R.r64, pmTerm, n);
+    out.triPP[n] = tri(-p.ccaPP0, R.r78, ppTerm, n);
+    out.triPPnorem[n] = out.triPP[n];
+    out.triFam[n] = tri(-(p.cca + p.ccaPP0), famAnn, pmTerm.map((v, t) => v + ppTerm[t] - pfuPM[t]), n);
+    out.triFamNorem[n] = tri(-(p.cca + p.ccaPP0), famAnn, pmTerm.map((v, t) => v + ppTerm[t]), n);
+  }
+  return out;
+}
+function scenarioIS(p, L, base, N) {
+  // base = scénario IR classique (onglet SCI) pour les lignes partagées
+  const B = base.R, i3 = p.cl.i, i4 = 1 - p.cl.i;
+  const factor = Math.min(1, p.tauxRef / p.tauxCCA || 1);
+  const C = p.vrd + p.travaux + p.moe + p.honos;
+  const terrain = p.prixTerrain + p.fraisTerrain;
+  const mf = i3 >= 0.05 ? p.quotePartMF : 1;
+  const Z = n => Array(N + 1).fill(0);
+  const r = {}; ['12','15','16','17','18','31','32','33','34','35','42','46','51','52','53','58','59','64','65','66','67','73','75','76','77','79','norem'].forEach(k => r[k] = Z());
+  r['18'][0] = B.r20[0]; r['35'][0] = p.capital; r['16'][0] = 0;
+  let s59 = 0, s73 = 0;
+  for (let t = 1; t <= N; t++) {
+    r['51'][t] = t === 1 ? p.cca : r['58'][t - 1];
+    r['52'][t] = t <= p.capCCA ? r['51'][t] * p.tauxCCA : 0; r['53'][t] = t > p.capCCA ? r['51'][t] * p.tauxCCA : 0;
+    const r9 = B.r13[t] + B.r14[t] - r['52'][t] - r['53'][t];
+    r['12'][t] = B.r11[t] + B.r12[t] + r9 + B.r17[t];
+    const reint = (r['52'][t] + r['53'][t]) * (1 - factor);
+    const r13 = r['12'][t] > 0 ? Math.min(r['12'][t], -r['16'][t - 1]) : 0;
+    const r14 = r['12'][t] - r13 + reint;
+    r['15'][t] = isTax(r14, p);
+    r['16'][t] = Math.min(0, r['16'][t - 1] + r13 + Math.min(r14, 0));
+    r['17'][t] = r['12'][t] - r['15'][t];
+    const r26 = t === 1 ? -C : 0, r27 = t === 1 ? p.pret2 : 0, r28 = t === 1 ? p.cca + p.honos : 0, r29 = -(L.K1[t] + L.K2[t]);
+    const r30 = B.r11[t] + B.r12[t] + B.r13[t] - r['53'][t] - r['15'][t] + r26 + r27 + r28 + r29;
+    r['31'][t] = r['35'][t - 1] + r30;
+    r['32'][t] = Math.max(0, -r['31'][t]);
+    r['33'][t] = -Math.min(r['51'][t] + r['52'][t], Math.max(0, r['31'][t]));
+    r['34'][t] = Math.max(0, Math.min(r['31'][t] + r['32'][t] + r['33'][t], r['18'][t - 1]));
+    r['35'][t] = r['31'][t] + r['32'][t] + r['33'][t] - r['34'][t];
+    r['18'][t] = r['18'][t - 1] + r['17'][t] - r['34'][t];
+    const r41 = p.prixVente - (terrain + B.r32[t]);
+    r['42'][t] = isTax(Math.max(0, r['12'][t] + reint + r41 + r['16'][t - 1]), p) - r['15'][t];
+    const r44 = B.r25[t] + B.r26[t];
+    r['57'] = r['57'] || Z(); r['57'][t] = -r['33'][t];
+    r['58'][t] = r['51'][t] + r['52'][t] + r['32'][t] - r['57'][t];
+    const r45 = B.r24[t] + r['58'][t];
+    r['46'][t] = p.prixVente - r['42'][t] + r['35'][t] - r44 - r45;
+    const r54 = r['34'][t] * i3, r55 = r['52'][t] + r['53'][t] + r54 * mf, r56 = -r55 * p.isPM;
+    r['59'][t] = r['53'][t] + r54 + r56 + r['57'][t] - r['32'][t]; s59 += r['59'][t];
+    r['64'][t] = r['46'][t] * i3; r['65'][t] = Math.max(0, r['64'][t] - p.capital * i3) * mf * p.isPM;
+    r['66'][t] = s59 + r['64'][t] - r['65'][t] + r['58'][t];
+    const gain = r['66'][t] - p.cca; r['67'][t] = gain > 0 ? gain * (1 - p.pfu) : gain;
+    const r71 = r['34'][t] * i4, r72 = r71 * p.pfu; r['73'][t] = r71 - r72 - (t === 1 ? p.honos : 0); s73 += r['73'][t];
+    r['75'][t] = r['46'][t] * i4 + B.r24[t]; r['76'][t] = Math.max(0, r['46'][t] * i4 - p.capital * i4) * p.pfu;
+    r['77'][t] = s73 + r['75'][t] - r['76'][t];
+    r['79'][t] = r['67'][t] + r['77'][t];
+    r['norem'][t] = gain + r['77'][t] + r['76'][t];
+  }
+  const tri = (t0, ann, term, n) => { const f = [t0]; for (let t = 1; t <= n; t++) f.push(ann[t] + (t === n ? term[t] : 0)); return irr(f, 0.05); };
+  const pmTerm = r['64'].map((v, t) => v - r['65'][t] + r['58'][t]);
+  const ppTerm = r['75'].map((v, t) => v - r['76'][t]);
+  const pfuPM = r['66'].map(v => Math.max(0, v - p.cca) * p.pfu);
+  const famAnn = r['59'].map((v, t) => v + r['73'][t]);
+  const out = { R: r, cash: r['79'], cashNorem: r['norem'], triPM: [], triPP: [], triPPnorem: [], triFam: [], triFamNorem: [] };
+  for (let n = 1; n <= N; n++) {
+    out.triPM[n] = tri(-p.cca, r['59'], pmTerm, n);
+    out.triPP[n] = tri(-p.ccaPP0, r['73'], ppTerm, n);
+    out.triPPnorem[n] = tri(-p.ccaPP0, r['73'], r['75'], n);
+    out.triFam[n] = tri(-(p.cca + p.ccaPP0), famAnn, pmTerm.map((v, t) => v + ppTerm[t] - pfuPM[t]), n);
+    out.triFamNorem[n] = tri(-(p.cca + p.ccaPP0), famAnn, pmTerm.map((v, t) => v + ppTerm[t] + r['76'][t]), n);
+  }
+  return out;
+}
+function runModel(inp) {
+  const p = Object.assign({}, DEFAULTS, inp); p.cl = Object.assign({}, DEFAULTS.cl, inp && inp.cl); p.ineg = Object.assign({}, DEFAULTS.ineg, inp && inp.ineg);
+  const N = 25, L = loans(p, N);
+  const cl = scenarioIR(p, L, p.cl, N);
+  const is = scenarioIS(p, L, cl, N);
+  const ineg = scenarioIR(p, L, p.ineg, N);
+  return { p, L, cl, is, ineg };
+}
+</script><script>{
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { const v = localStorage.getItem((k === 'variants' ? 'sciproj.' : 'sciproj2.') + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem((k === 'variants' ? 'sciproj.' : 'sciproj2.') + k, JSON.stringify(v)); } catch (e) {} } };
+const D = DEFAULTS;
+const BASE = { loyer: D.loyer, charges: D.charges, debutLoyers: D.debutLoyers, indexation: D.indexation, prixVente: D.prixVente, partTerrain: D.partTerrain,
+  vrd: D.vrd, travaux: D.travaux, moe: D.moe, honos: D.honos,
+  pret2: D.pret2, tauxPret2: D.tauxPret2, differe: D.differe, dureeAmortPret2: D.dureeAmortPret2,
+  cca: D.cca, tauxCCA: D.tauxCCA, capCCA: D.capCCA, tauxRef: D.tauxRef,
+  tmi: D.tmi, ps: D.ps, pfu: D.pfu, isPM: D.isPM, deducCapPP: 1, deducCCAPP: 1,
+  cl_pm: 0.01, ineg_g: 0.70, ineg_h: 0.40, ineg_i: 0.30 };
+const SPEC = [
+  ['Clés de répartition (part de la PM)', [
+    ['cl_pm', 'IR classique et IS : PM', 'pct', 0.5, 0, 100],
+    ['ineg_g', 'Inégale : résultat courant PM', 'pct', 1, 0, 100],
+    ['ineg_h', 'Inégale : résultat exceptionnel PM', 'pct', 1, 0, 100],
+    ['ineg_i', 'Inégale : capital PM', 'pct', 1, 0, 100]]],
+  ['CCA de la holding', [
+    ['cca', 'Montant', 'eur', 10000, 0],
+    ['tauxCCA', 'Taux de rémunération', 'pct', 0.25, 0, 20],
+    ['capCCA', "Intérêts capitalisés jusqu'à l'année", 'int', 1, 0, 25],
+    ['tauxRef', 'Taux de référence fiscal', 'pct', 0.05, 0, 20]]],
+  ['Loyers et vente', [
+    ['loyer', 'Loyer annuel', 'eur', 1000, 0],
+    ['charges', 'Charges annuelles', 'eur', 500, 0],
+    ['debutLoyers', 'Premier loyer (année n)', 'int', 1, 1, 10],
+    ['indexation', 'Indexation annuelle', 'pct', 0.25, -5, 10],
+    ['prixVente', 'Prix de vente', 'eur', 50000, 0],
+    ['partTerrain', 'Part du terrain dans le prix', 'pct', 1, 0, 100]]],
+  ['Travaux et prêt', [
+    ['vrd', 'VRD', 'eur', 5000, 0], ['travaux', 'Travaux', 'eur', 10000, 0], ['moe', 'Maîtrise d\'œuvre', 'eur', 5000, 0], ['honos', 'Honos & taxes (CC perso)', 'eur', 1000, 0],
+    ['pret2', 'Prêt travaux', 'eur', 10000, 0], ['tauxPret2', 'Taux du prêt', 'pct', 0.1, 0, 15],
+    ['differe', 'Différé total (années)', 'int', 1, 0, 5], ['dureeAmortPret2', 'Amortissement (années)', 'int', 1, 1, 30]]],
+  ['Fiscalité', [
+    ['tmi', 'TMI de la PP', 'pct', 1, 0, 45], ['ps', 'Prélèvements sociaux (foncier, PVI)', 'pct', 0.1, 0, 25],
+    ['pfu', 'PFU', 'pct', 0.1, 0, 40], ['isPM', 'IS de la PM', 'pct', 1, 0, 40],
+    ['deducCapPP', 'PP : déduction des intérêts capitalisés', 'tog'], ['deducCCAPP', 'PP : déduction des intérêts du CCA', 'tog']]],
+];
+let inp = Object.assign({}, BASE, store.get('inp', {}));
+let ui = Object.assign({ exit: 20, rem: 1, metric: 'pm', rFrom: 0.03, rTo: 0.08, rStep: 0.005, variant: null }, store.get('ui', {}));
+let set = Object.assign({ gold: '#A57D2F', blue: '#0C2D39', font: 'Inter', layout: 'l-side', dens: 'n' }, store.get('set', {}));
+let variants = store.get('variants', []);
+const toModel = o => Object.assign({}, o, { cl: { g: o.cl_pm, h: o.cl_pm, i: o.cl_pm }, ineg: { g: o.ineg_g, h: o.ineg_h, i: o.ineg_i } });
+const fmtE = v => (v == null || !isFinite(v)) ? 'n.s.' : Math.round(v).toLocaleString('fr-FR') + ' €';
+const fmtK = v => (v == null || !isFinite(v)) ? 'n.s.' : Math.round(v / 1000).toLocaleString('fr-FR') + ' k€';
+const fmtP = (v, d = 1) => (v == null || !isFinite(v)) ? 'n.s.' : (v * 100).toFixed(d).replace('.', ',') + ' %';
+const yr = n => D.anneeOuverture + n;
+const parse = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SC = [['cl', 'SCI IR classique', 'var(--s1)'], ['is', 'SCI IS', 'var(--s3)'], ['ineg', 'SCI IR inégale', 'var(--s2)']];
+// ----- champs -----
+function numBox(host, key, kind, step, min, max, getter, setter) {
+  const scale = kind === 'pct' ? 100 : 1, unit = kind === 'pct' ? '%' : kind === 'eur' ? '€' : '';
+  host.innerHTML = `<button type="button" aria-label="Diminuer">−</button><input id="in_${key}" inputmode="decimal" aria-label="${key}"><span>${unit}</span><button type="button" aria-label="Augmenter">+</button>`;
+  const [bm, inpEl, , bp] = host.children;
+  const dec = kind === 'pct' ? (String(step).split('.')[1] || '').length : 0;
+  const show = () => { const v = getter() * scale; inpEl.value = kind === 'eur' ? Math.round(v).toLocaleString('fr-FR') : v.toFixed(dec).replace('.', ','); };
+  const put = v => { if (!isFinite(v)) return show(); if (min != null) v = Math.max(min, v); if (max != null) v = Math.min(max, v); setter(+(v / scale).toFixed(8)); show(); };
+  bm.onclick = () => put(getter() * scale - step); bp.onclick = () => put(getter() * scale + step);
+  inpEl.onchange = () => put(parse(inpEl.value));
+  inpEl.onkeydown = e => { if (e.key === 'ArrowUp') { e.preventDefault(); bp.click(); } if (e.key === 'ArrowDown') { e.preventDefault(); bm.click(); } };
+  show(); return show;
+}
+const shows = [];
+function buildFields() {
+  $('groups').innerHTML = SPEC.map((g, gi) => `<details class="grp"${gi < 2 ? ' open' : ''}><summary>${g[0]}</summary>${g[1].map(f => `<div class="f"><label for="in_${f[0]}">${f[1]}</label><div class="${f[2] === 'tog' ? '' : 'num'}" id="h_${f[0]}"></div></div>`).join('')}</details>`).join('');
+  shows.length = 0;
+  SPEC.forEach(g => g[1].forEach(([k, , kind, step, min, max]) => {
+    const h = $('h_' + k);
+    if (kind === 'tog') {
+      h.innerHTML = `<button type="button" class="tg" id="in_${k}" aria-label="${k}"></button>`;
+      const b = h.firstChild; const sh = () => b.setAttribute('aria-pressed', inp[k] ? 'true' : 'false');
+      b.onclick = () => { inp[k] = inp[k] ? 0 : 1; sh(); changed(); }; sh(); shows.push(sh);
+    } else shows.push(numBox(h, k, kind, step, min, max, () => inp[k], v => { inp[k] = v; changed(); }));
+  }));
+}
+// ----- presets & variantes -----
+function renderVariants() {
+  $('vList').innerHTML = variants.length ? variants.map((v, i) => `<span class="chip${ui.variant === v.name ? ' on' : ''}"><button type="button" data-i="${i}">${esc(v.name)}</button><button type="button" class="x" data-d="${i}" aria-label="Supprimer">×</button></span>`).join('') : '<span class="small">Aucune variante enregistrée.</span>';
+}
+$('vSave').onclick = () => { const n = $('vName').value.trim() || ('Variante ' + (variants.length + 1)); variants = variants.filter(v => v.name !== n); variants.push({ name: n, inp: Object.assign({}, inp) }); ui.variant = n; store.set('variants', variants); $('vName').value = ''; renderVariants(); save(); };
+$('vList').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.d != null) { variants.splice(+b.dataset.d, 1); store.set('variants', variants); renderVariants(); return; }
+  const v = variants[+b.dataset.i]; inp = Object.assign({}, BASE, v.inp); ui.variant = v.name; shows.forEach(f => f()); changed(); };
+// ----- segmented -----
+function seg(id, key, cb) { const el = $(id); const sync = () => [...el.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v) === String(ui[key]) ? 'true' : 'false'));
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; ui[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; sync(); (cb || render)(); save(); }; sync(); }
+// ----- graphiques -----
+function lineChart(svg, xs, series, opt) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+  const m = { l: W < 520 ? 52 : 64, r: 14, t: 14, b: 30 };
+  const vals = series.flatMap(s => s.v.filter(v => v != null && isFinite(v)));
+  if (!vals.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Pas de valeur significative</text>`; return; }
+  let lo = Math.min(0, ...vals), hi = Math.max(...vals); if (hi === lo) hi = lo + 1;
+  const span = hi - lo, stepRaw = span / 5, mag = Math.pow(10, Math.floor(Math.log10(stepRaw))), st = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= stepRaw);
+  lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  const X = i => m.l + (W - m.l - m.r) * (xs.length > 1 ? i / (xs.length - 1) : 0.5), Y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
+  let g = '';
+  for (let v = lo; v <= hi + st / 2; v += st) { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" ${Math.abs(v) < st / 1000 ? 'stroke-width="1.5" stroke="var(--mute)"' : ''}/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${opt.fy(v)}</text>`; }
+  const every = Math.ceil(xs.length / (W < 520 ? 5 : 10));
+  xs.forEach((x, i) => { if (i % every === 0 || i === xs.length - 1) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${opt.fx(x)}</text>`; });
+  if (opt.mark != null) { const i = opt.mark; g += `<line x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4 3"/>`; }
+  if (opt.ref != null) { const xr = m.l + (W - m.l - m.r) * opt.ref; if (xr >= m.l && xr <= W - m.r) g += `<line x1="${xr}" x2="${xr}" y1="${m.t}" y2="${H - m.b}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${xr + 4}" y="${m.t + 12}">taux de référence</text>`; }
+  series.forEach(s => { let d = '', pen = false; s.v.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2.5}" ${s.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round"/>`;
+    if (opt.mark != null && s.v[opt.mark] != null && isFinite(s.v[opt.mark])) g += `<circle cx="${X(opt.mark)}" cy="${Y(s.v[opt.mark])}" r="4.5" fill="${s.c}" stroke="var(--bg)" stroke-width="2"/>`; });
+  svg.innerHTML = g;
+}
+// ----- calcul & rendu -----
+let M = null, SENS = null;
+function compute() {
+  M = runModel(toModel(inp));
+  const rates = []; const a = Math.min(ui.rFrom, ui.rTo), b = Math.max(ui.rFrom, ui.rTo), s = Math.max(0.0005, ui.rStep);
+  for (let r = a; r <= b + 1e-9 && rates.length < 60; r += s) rates.push(+r.toFixed(6));
+  SENS = rates.map(r => ({ r, m: runModel(toModel(Object.assign({}, inp, { tauxCCA: r }))) }));
+}
+const cashOf = (o) => ui.rem ? o.cash : o.cashNorem;
+const famOf = (o) => ui.rem ? o.triFam : o.triFamNorem;
+const ppOf = (o, k) => (k === 'is' && !ui.rem) ? o.triPPnorem : o.triPP;
+function render() {
+  const n = ui.exit; $('exitYear').value = n; $('exitYear').style.setProperty('--p', ((n - 1) / 24 * 100) + '%'); $('exitLab').textContent = yr(n);
+  const cash = SC.map(([k]) => cashOf(M[k])[n]); const best = cash.indexOf(Math.max(...cash));
+  const sorted = SC.map((s, i) => [s[1], cash[i]]).sort((x, y) => y[1] - x[1]);
+  $('finding').textContent = `Vente en ${yr(n)} : ${sorted[0][0]} en tête, ${fmtK(sorted[0][1])}`;
+  $('findsub').textContent = `Devant ${sorted[1][0]} (${fmtK(sorted[1][1])}, écart ${fmtK(sorted[0][1] - sorted[1][1])}) et ${sorted[2][0]} (${fmtK(sorted[2][1])}). CCA à ${fmtP(inp.tauxCCA, 2)}, ${ui.rem ? 'gains remontés à la PP après PFU' : 'trésorerie conservée dans les structures IS'}.`;
+  $('kpis').innerHTML = SC.map(([k, lab, c], i) => `<div class="kpi${i === best ? ' best' : ''}" style="--c:${c}"><h3>${lab}</h3><div class="big">${fmtK(cash[i])}</div><dl><dt>TRI PM</dt><dd>${fmtP(M[k].triPM[n])}</dd><dt>TRI PP</dt><dd>${fmtP(ppOf(M[k], k)[n])}</dd><dt>TRI famille</dt><dd>${fmtP(famOf(M[k])[n])}</dd></dl></div>`).join('');
+  const xs = Array.from({ length: 25 }, (_, i) => i + 1);
+  lineChart($('svgCash'), xs, SC.map(([k, , c]) => ({ c, v: xs.map(t => cashOf(M[k])[t]) })), { fx: t => yr(t), fy: v => Math.round(v / 1000).toLocaleString('fr-FR') + ' k', mark: n - 1 });
+  $('legCash').innerHTML = SC.map(([, l, c]) => `<span style="--c:${c}"><i></i>${l}</span>`).join('');
+  // sensibilité
+  const met = ui.metric, metLab = { pm: 'TRI de la PM', pp: 'TRI de la PP', fam: 'TRI familial', cash: 'Cash familial' }[met];
+  const pick = (o, k) => met === 'pm' ? o.triPM[n] : met === 'pp' ? ppOf(o, k)[n] : met === 'fam' ? famOf(o)[n] : cashOf(o)[n];
+  $('sensTitle').textContent = `${metLab} selon le taux du CCA, vente en ${yr(n)}`;
+  const curIdx = SENS.findIndex(s => Math.abs(s.r - inp.tauxCCA) < 1e-9);
+  const top = SC.map(([k, l]) => { const arr = SENS.map(s => pick(s.m[k], k)).filter(v => v != null && isFinite(v)); return [l, arr.length ? Math.max(...arr) : null]; });
+  $('sensSub').textContent = `Chaque point recalcule tout le modèle. Taux actuel ${fmtP(inp.tauxCCA, 2)}, taux de référence ${fmtP(inp.tauxRef, 2)} : au-delà, l'excédent d'intérêts n'est plus déductible.`;
+  const sx = SENS.map(s => s.r);
+  const refPos = sx.length > 1 ? (inp.tauxRef - sx[0]) / (sx[sx.length - 1] - sx[0]) : null;
+  lineChart($('svgSens'), sx, SC.map(([k, , c]) => ({ c, v: SENS.map(s => pick(s.m[k], k)) })), { fx: r => (r * 100).toFixed(r * 1000 % 10 ? 1 : 0).replace('.', ',') + ' %', fy: v => met === 'cash' ? Math.round(v / 1000).toLocaleString('fr-FR') + ' k' : (v * 100).toFixed(1).replace('.', ',') + ' %', mark: curIdx >= 0 ? curIdx : null, ref: refPos });
+  $('legSens').innerHTML = SC.map(([, l, c]) => `<span style="--c:${c}"><i></i>${l}</span>`).join('') + '<span class="small">Pointillés or : taux actuel</span>';
+  const hd = '<thead><tr><th>Taux CCA</th>' + ['TRI PM', 'TRI PP', 'TRI famille', 'Cash'].map(h => SC.map(([, l]) => `<th>${h}<br>${l.replace('SCI ', '')}</th>`).join('')).join('') + '</tr></thead>';
+  $('tSens').innerHTML = hd + '<tbody>' + SENS.map(s => `<tr${Math.abs(s.r - inp.tauxCCA) < 1e-9 ? ' class="hl"' : ''}><td>${fmtP(s.r, 2)}</td>` +
+    SC.map(([k]) => `<td>${fmtP(s.m[k].triPM[n])}</td>`).join('') + SC.map(([k]) => `<td>${fmtP(ppOf(s.m[k], k)[n])}</td>`).join('') +
+    SC.map(([k]) => `<td>${fmtP(famOf(s.m[k])[n])}</td>`).join('') + SC.map(([k]) => `<td>${fmtK(cashOf(s.m[k])[n])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  // TRI par horizon
+  const hz = [...new Set([6, 10, 15, 20, 22, 25, n])].sort((a, b) => a - b);
+  const rows = [];
+  SC.forEach(([k, l]) => rows.push([`PM – ${l}`, t => M[k].triPM[t]]));
+  SC.forEach(([k, l]) => rows.push([`PP – ${l}`, t => ppOf(M[k], k)[t]]));
+  SC.forEach(([k, l]) => rows.push([`Famille – ${l}`, t => famOf(M[k])[t]]));
+  $('tTri').innerHTML = '<thead><tr><th>Vente en</th>' + hz.map(t => `<th${t === n ? ' style="color:var(--gold)"' : ''}>${yr(t)}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(([l, f], i) => `<tr${i % 3 === 0 && i ? ' style="border-top:2px solid var(--line)"' : ''}><td>${l}</td>${hz.map(t => `<td${t === n ? ' style="font-weight:700"' : ''}>${fmtP(f(t))}</td>`).join('')}</tr>`).join('') + '</tbody>';
+}
+let raf = 0;
+function changed() { if (ui.variant && variants.find(v => v.name === ui.variant && JSON.stringify(v.inp) !== JSON.stringify(inp))) ui.variant = null; save(); cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { compute(); render(); renderVariants(); }); }
+function save() { store.set('inp', inp); store.set('ui', ui); }
+// ----- réglages -----
+const GOLDS = ['#A57D2F', '#B8862B', '#8A6A2E', '#C29B48', '#7A5C24'], BLUES = ['#0C2D39', '#163A5A', '#14403F', '#2B2F4A', '#1E2A30'];
+const FONTS = ['Inter', 'Source Sans 3', 'IBM Plex Sans', 'Lora', 'Grandview'];
+const LAYS = [['l-side', 'Panneau à gauche', '<rect x="2" y="2" width="18" height="36" rx="3"/><rect x="24" y="2" width="38" height="16" rx="3"/><rect x="24" y="22" width="38" height="16" rx="3"/>'],
+  ['l-top', 'Panneau en haut', '<rect x="2" y="2" width="60" height="12" rx="3"/><rect x="2" y="18" width="60" height="20" rx="3"/>'],
+  ['l-results', 'Résultats d\'abord', '<rect x="2" y="2" width="60" height="22" rx="3"/><rect x="2" y="28" width="60" height="10" rx="3"/>']];
+function applySet() {
+  const r = document.documentElement.style; r.setProperty('--gold', set.gold); r.setProperty('--blue', set.blue);
+  r.setProperty('--font', set.font === 'Grandview' ? 'Grandview' : `"${set.font}"`);
+  document.body.className = set.layout + (set.dens === 'c' ? ' dense' : '');
+  document.body.style.fontSize = set.dens === 'c' ? '14px' : '';
+  const sw = (id, list, key) => { $(id).innerHTML = list.map(c => `<button type="button" style="background:${c}" data-c="${c}" aria-label="${c}" aria-pressed="${c.toLowerCase() === set[key].toLowerCase()}"></button>`).join('') + `<input class="txt" id="hex_${key}" value="${set[key]}" maxlength="7" aria-label="Code couleur">`;
+    $(id).onclick = e => { const b = e.target.closest('button'); if (b) { set[key] = b.dataset.c; persistSet(); } };
+    $('hex_' + key).onchange = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { set[key] = e.target.value; persistSet(); } }; };
+  sw('swGold', GOLDS, 'gold'); sw('swBlue', BLUES, 'blue');
+  $('fontSeg').innerHTML = FONTS.map(f => `<button type="button" data-v="${f}" aria-pressed="${f === set.font}" style="font-family:'${f}'">${f}</button>`).join('');
+  $('laySeg').innerHTML = LAYS.map(([v, l, s]) => `<button type="button" data-v="${v}" aria-pressed="${v === set.layout}"><svg viewBox="0 0 64 40" fill="var(--gold)" fill-opacity=".35" stroke="var(--blue)">${s}</svg>${l}</button>`).join('');
+  [...$('densSeg').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === set.dens ? 'true' : 'false'));
+}
+function persistSet() { store.set('set', set); applySet(); requestAnimationFrame(render); }
+$('fontSeg').onclick = e => { const b = e.target.closest('button'); if (b) { set.font = b.dataset.v; persistSet(); } };
+$('laySeg').onclick = e => { const b = e.target.closest('button'); if (b) { set.layout = b.dataset.v; persistSet(); } };
+$('densSeg').onclick = e => { const b = e.target.closest('button'); if (b) { set.dens = b.dataset.v; persistSet(); } };
+$('bSet').onclick = () => { $('modal').classList.add('open'); $('bClose').focus(); };
+$('bClose').onclick = () => $('modal').classList.remove('open');
+$('modal').onclick = e => { if (e.target.id === 'modal') $('modal').classList.remove('open'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').classList.remove('open'); });
+$('bSetReset').onclick = () => { set = { gold: '#A57D2F', blue: '#0C2D39', font: 'Inter', layout: set.layout, dens: 'n' }; persistSet(); };
+$('bReset').onclick = () => { inp = Object.assign({}, BASE); ui.variant = null; shows.forEach(f => f()); changed(); };
+$('exitYear').oninput = e => { ui.exit = +e.target.value; save(); render(); };
+// ----- démarrage -----
+buildFields(); renderVariants(); applySet();
+seg('remontee', 'rem'); seg('metric', 'metric');
+const rr = (id, key, step, min, max) => numBox($(id), id, 'pct', step, min, max, () => ui[key], v => { ui[key] = v; save(); compute(); render(); });
+rr('rFrom', 'rFrom', 0.25, 0, 20); rr('rTo', 'rTo', 0.25, 0, 20); rr('rStep', 'rStep', 0.05, 0.05, 5);
+compute(); render();
+const roC = new ResizeObserver(() => render()); roC.observe($('figCash')); roC.observe($('figSens'));
+}
+</script></body></html>
